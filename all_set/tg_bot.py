@@ -86,17 +86,17 @@ def run_script(arg):
     except Exception as e:
         return f'Ошибка запуска: {e}'
 
-def send_output(output, message, filename="output.txt"):
+async def send_output(output, message, filename="output.txt"):
     safe_output = html.escape(output)
     if len(safe_output) > MAX_TG_MSG:
         # Отправляем файл
         filepath = os.path.join(WORKDIR, filename)
         with open(filepath, "w", encoding="utf-8") as f:
             f.write(output)
-        asyncio.create_task(message.answer_document(FSInputFile(filepath), caption="Вывод слишком длинный, отправлен файлом."))
+        await message.answer_document(FSInputFile(filepath), caption="Вывод слишком длинный, отправлен файлом.")
         # Также отправляем первые 3900 символов в чат
         safe_output = safe_output[:MAX_TG_MSG] + '\n... (output truncated, see file)'
-    return asyncio.create_task(message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML'))
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(Command('start', 'help', 'menu'))
 async def send_welcome(message: Message):
