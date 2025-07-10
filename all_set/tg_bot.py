@@ -44,6 +44,20 @@ system_info_kb = ReplyKeyboardMarkup(
     resize_keyboard=True
 )
 
+# Вложенное меню для управления процессами
+process_menu_kb = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="Список процессов")],
+        [KeyboardButton(text="Поиск по имени")],
+        [KeyboardButton(text="Поиск по PID")],
+        [KeyboardButton(text="Завершить процесс")],
+        [KeyboardButton(text="Изменить приоритет")],
+        [KeyboardButton(text="Реальный мониторинг")],
+        [KeyboardButton(text="⬅️ Назад")]
+    ],
+    resize_keyboard=True
+)
+
 def run_script(arg):
     try:
         result = subprocess.run(['bash', os.path.join(WORKDIR, 'all_set.sh'), arg], capture_output=True, text=True, timeout=60)
@@ -118,14 +132,101 @@ async def back_to_main(message: Message):
         return
     await message.answer("Главное меню:", reply_markup=main_menu_kb)
 
-# --- Главное меню ---
+# --- Вложенное меню: Управление процессами ---
 @dp.message(F.text == "🛠️ Управление процессами")
-async def processes_btn(message: Message):
+async def process_menu(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    output = run_script('processes')
+    await message.answer("Выберите действие:", reply_markup=process_menu_kb)
+
+@dp.message(F.text == "Список процессов")
+async def process_list(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    output = subprocess.run(['ps', 'aux', '--sort=-%mem'], capture_output=True, text=True).stdout.strip()
+    lines = output.splitlines()
+    output = '\n'.join(lines[:21])  # 20 процессов + заголовок
     await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
 
+@dp.message(F.text == "Поиск по имени")
+async def process_search_name(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Введите имя процесса для поиска:")
+    dp.process_search_state = 'name'
+
+@dp.message(F.text == "Поиск по PID")
+async def process_search_pid(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Введите PID процесса для поиска:")
+    dp.process_search_state = 'pid'
+
+@dp.message(F.text == "Завершить процесс")
+async def process_kill(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Введите PID процесса для завершения:")
+    dp.process_search_state = 'kill'
+
+@dp.message(F.text == "Изменить приоритет")
+async def process_renice(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Введите PID процесса для изменения приоритета:")
+    dp.process_search_state = 'renice_pid'
+
+@dp.message(F.text == "Реальный мониторинг")
+async def process_htop(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    output = subprocess.run(['top', '-b', '-n', '1'], capture_output=True, text=True).stdout.strip()
+    await message.answer(f"<pre>{output[:3900]}</pre>", parse_mode='HTML')
+
+# Обработка ввода после выбора поиска/kill/renice
+@dp.message()
+async def process_dynamic_input(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    state = getattr(dp, 'process_search_state', None)
+    if not state:
+        return
+    if state == 'name':
+        pname = message.text.strip()
+        output = subprocess.run(['pgrep', '-l', pname], capture_output=True, text=True).stdout.strip()
+        await message.answer(f"<pre>{output or 'Не найдено'}</pre>", parse_mode='HTML')
+    elif state == 'pid':
+        pid = message.text.strip()
+        output = subprocess.run(['ps', '-p', pid, '-o', 'pid,ppid,user,%cpu,%mem,cmd'], capture_output=True, text=True).stdout.strip()
+        await message.answer(f"<pre>{output or 'Не найдено'}</pre>", parse_mode='HTML')
+    elif state == 'kill':
+        pid = message.text.strip()
+        result = subprocess.run(['kill', '-9', pid], capture_output=True, text=True)
+        if result.returncode == 0:
+            await message.answer(f"Процесс {pid} завершён")
+        else:
+            await message.answer(f"Ошибка завершения процесса {pid}: {result.stderr}")
+    elif state == 'renice_pid':
+        await message.answer("Введите новый приоритет (-20 до 19):")
+        dp.process_search_state = ('renice_priority', message.text.strip())
+        return
+    elif isinstance(state, tuple) and state[0] == 'renice_priority':
+        pid = state[1]
+        priority = message.text.strip()
+        result = subprocess.run(['renice', priority, '-p', pid], capture_output=True, text=True)
+        if result.returncode == 0:
+            await message.answer(f"Приоритет процесса {pid} изменён на {priority}")
+        else:
+            await message.answer(f"Ошибка изменения приоритета: {result.stderr}")
+    dp.process_search_state = None
+
+@dp.message(F.text == "⬅️ Назад")
+async def back_to_main_from_process(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Главное меню:", reply_markup=main_menu_kb)
+
+# --- Главное меню ---
 @dp.message(F.text == "🌐 Сеть и фаервол")
 async def network_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
