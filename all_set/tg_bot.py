@@ -77,6 +77,20 @@ network_menu_kb = ReplyKeyboardMarkup(
     resize_keyboard=True
 )
 
+# Вложенное меню для проверки соединения
+check_menu_kb = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="Обычная проверка (ping)")],
+        [KeyboardButton(text="Трассировка маршрута (mtr)")],
+        [KeyboardButton(text="Трассировка маршрута (traceroute)")],
+        [KeyboardButton(text="Скорость соединения (iperf)")],
+        [KeyboardButton(text="Проверка диапазона (fping)")],
+        [KeyboardButton(text="Проверка диапазона (nmap)")],
+        [KeyboardButton(text="⬅️ Назад (проверка)")]
+    ],
+    resize_keyboard=True
+)
+
 def run_script(arg):
     try:
         result = subprocess.run(['bash', os.path.join(WORKDIR, 'all_set.sh'), arg], capture_output=True, text=True, timeout=60)
@@ -317,11 +331,114 @@ async def network_stats(message: Message):
     await send_output(output, message)
 
 @dp.message(F.text == "Проверить соединение")
-async def network_ping_prompt(message: Message):
+async def check_menu(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    await message.answer("Введите адрес для проверки (ping):")
-    dp.network_state = 'ping'
+    await message.answer("Выберите метод:", reply_markup=check_menu_kb)
+    dp.check_state = None
+
+@dp.message(F.text == "Обычная проверка (ping)")
+async def check_ping_prompt(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Введите адрес для ping:")
+    dp.check_state = 'ping'
+
+@dp.message(F.text == "Трассировка маршрута (mtr)")
+async def check_mtr_prompt(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Введите адрес для mtr:")
+    dp.check_state = 'mtr'
+
+@dp.message(F.text == "Трассировка маршрута (traceroute)")
+async def check_traceroute_prompt(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Введите адрес для traceroute:")
+    dp.check_state = 'traceroute'
+
+@dp.message(F.text == "Скорость соединения (iperf)")
+async def check_iperf_prompt_host(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Введите адрес для iperf:")
+    dp.check_state = 'iperf_host'
+
+@dp.message(F.text == "Проверка диапазона (fping)")
+async def check_fping_prompt(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Введите адрес сети (например 192.168.1.0):")
+    dp.check_state = 'fping_host'
+
+@dp.message(F.text == "Проверка диапазона (nmap)")
+async def check_nmap_prompt(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Введите адрес сети (например 192.168.1.0):")
+    dp.check_state = 'nmap_host'
+
+@dp.message(F.text == "⬅️ Назад (проверка)")
+async def back_to_network_menu_from_check(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Меню 'Сеть и фаервол':", reply_markup=network_menu_kb)
+    dp.check_state = None
+
+# Обработка параметров для проверки соединения
+@dp.message(lambda message: getattr(dp, 'check_state', None) is not None)
+async def check_dynamic_input(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    state = getattr(dp, 'check_state', None)
+    if not state:
+        return
+    if state == 'ping':
+        host = message.text.strip()
+        output = subprocess.run(['ping', '-c', '4', host], capture_output=True, text=True).stdout.strip()
+        await send_output(output, message)
+        dp.check_state = None
+    elif state == 'mtr':
+        host = message.text.strip()
+        output = subprocess.run(['mtr', '-r', '-c', '10', host], capture_output=True, text=True).stdout.strip()
+        await send_output(output, message)
+        dp.check_state = None
+    elif state == 'traceroute':
+        host = message.text.strip()
+        output = subprocess.run(['traceroute', host], capture_output=True, text=True).stdout.strip()
+        await send_output(output, message)
+        dp.check_state = None
+    elif state == 'iperf_host':
+        host = message.text.strip()
+        await message.answer("Введите порт для iperf:")
+        dp.check_state = ('iperf_port', host)
+    elif isinstance(state, tuple) and state[0] == 'iperf_port':
+        host = state[1]
+        port = message.text.strip()
+        output = subprocess.run(['iperf', '-c', host, '-p', port], capture_output=True, text=True).stdout.strip()
+        await send_output(output, message)
+        dp.check_state = None
+    elif state == 'fping_host':
+        host = message.text.strip()
+        await message.answer("Введите маску (например 24):")
+        dp.check_state = ('fping_mask', host)
+    elif isinstance(state, tuple) and state[0] == 'fping_mask':
+        host = state[1]
+        mask = message.text.strip()
+        output = subprocess.run(['fping', '-g', '-a', f'{host}/{mask}', '-s'], capture_output=True, text=True).stdout.strip()
+        await send_output(output, message)
+        dp.check_state = None
+    elif state == 'nmap_host':
+        host = message.text.strip()
+        await message.answer("Введите маску (например 24):")
+        dp.check_state = ('nmap_mask', host)
+    elif isinstance(state, tuple) and state[0] == 'nmap_mask':
+        host = state[1]
+        mask = message.text.strip()
+        output = subprocess.run(['nmap', '-sP', f'{host}/{mask}'], capture_output=True, text=True).stdout.strip()
+        await send_output(output, message)
+        dp.check_state = None
 
 @dp.message(F.text == "Netstat")
 async def network_netstat(message: Message):
