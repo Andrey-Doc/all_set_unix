@@ -59,6 +59,21 @@ process_menu_kb = ReplyKeyboardMarkup(
     resize_keyboard=True
 )
 
+# Вложенное меню для сети и фаервола
+network_menu_kb = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="Сетевые интерфейсы")],
+        [KeyboardButton(text="Настройка фаервола")],
+        [KeyboardButton(text="Управление NAT")],
+        [KeyboardButton(text="Сетевая статистика")],
+        [KeyboardButton(text="Проверить соединение")],
+        [KeyboardButton(text="Netstat")],
+        [KeyboardButton(text="VPN")],
+        [KeyboardButton(text="⬅️ Назад")]
+    ],
+    resize_keyboard=True
+)
+
 def run_script(arg):
     try:
         result = subprocess.run(['bash', os.path.join(WORKDIR, 'all_set.sh'), arg], capture_output=True, text=True, timeout=60)
@@ -236,15 +251,92 @@ async def back_to_main_from_process(message: Message):
         return
     await message.answer("Главное меню:", reply_markup=main_menu_kb)
 
-# --- Главное меню ---
+# --- Вложенное меню: Сеть и фаервол ---
 @dp.message(F.text == "🌐 Сеть и фаервол")
-async def network_btn(message: Message):
+async def network_menu(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    output = run_script('network')
+    await message.answer("Выберите действие:", reply_markup=network_menu_kb)
+
+@dp.message(F.text == "Сетевые интерфейсы")
+async def network_interfaces(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    output = subprocess.run(['ip', '-color', 'addr', 'show'], capture_output=True, text=True).stdout.strip()
     safe_output = html.escape(output)
     await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
+@dp.message(F.text == "Настройка фаервола")
+async def network_firewall(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    output = subprocess.run(['sudo', 'iptables', '-L', '-n', '-v', '--line-numbers'], capture_output=True, text=True).stdout.strip()
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
+
+@dp.message(F.text == "Управление NAT")
+async def network_nat(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    output = subprocess.run(['sudo', 'iptables', '-t', 'nat', '-L', '-n', '-v', '--line-numbers'], capture_output=True, text=True).stdout.strip()
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
+
+@dp.message(F.text == "Сетевая статистика")
+async def network_stats(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    output = subprocess.run(['ss', '-tulpn'], capture_output=True, text=True).stdout.strip()
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
+
+@dp.message(F.text == "Проверить соединение")
+async def network_ping_prompt(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Введите адрес для проверки (ping):")
+    dp.network_state = 'ping'
+
+@dp.message(F.text == "Netstat")
+async def network_netstat(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    output = subprocess.run(['ss', '-rn'], capture_output=True, text=True).stdout.strip()
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
+
+@dp.message(F.text == "VPN")
+async def network_vpn(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    output = subprocess.run(['wg', 'show'], capture_output=True, text=True).stdout.strip()
+    if not output:
+        output = "Wireguard не настроен или отсутствует."
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
+
+# Обработка ввода адреса для ping
+@dp.message()
+async def network_dynamic_input(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    state = getattr(dp, 'network_state', None)
+    if not state:
+        return
+    if state == 'ping':
+        host = message.text.strip()
+        output = subprocess.run(['ping', '-c', '4', host], capture_output=True, text=True).stdout.strip()
+        safe_output = html.escape(output)
+        await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
+        dp.network_state = None
+
+@dp.message(F.text == "⬅️ Назад")
+async def back_to_main_from_network(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Главное меню:", reply_markup=main_menu_kb)
+
+# --- Главное меню ---
 @dp.message(F.text == "📊 Мониторинг ресурсов")
 async def monitor_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
