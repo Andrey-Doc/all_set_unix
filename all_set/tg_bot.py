@@ -87,14 +87,15 @@ def run_script(arg):
         return f'Ошибка запуска: {e}'
 
 async def send_output(output, message, filename="output.txt"):
+    # Делаем вывод человекочитаемым: заменяем двойные \n на один, убираем лишние пробелы
+    output = output.replace('\r\n', '\n').replace('\r', '\n')
+    output = '\n'.join(line.rstrip() for line in output.split('\n'))
     safe_output = html.escape(output)
     if len(safe_output) > MAX_TG_MSG:
-        # Отправляем файл
         filepath = os.path.join(WORKDIR, filename)
         with open(filepath, "w", encoding="utf-8") as f:
             f.write(output)
         await message.answer_document(FSInputFile(filepath), caption="Вывод слишком длинный, отправлен файлом.")
-        # Также отправляем первые 3900 символов в чат
         safe_output = safe_output[:MAX_TG_MSG] + '\n... (output truncated, see file)'
     await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
