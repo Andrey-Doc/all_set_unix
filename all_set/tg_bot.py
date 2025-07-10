@@ -207,7 +207,7 @@ async def process_htop(message: Message):
     await message.answer(f"<pre>{safe_output[:3900]}</pre>", parse_mode='HTML')
 
 # Обработка ввода после выбора поиска/kill/renice
-@dp.message()
+@dp.message(lambda message: getattr(dp, 'process_search_state', None) is not None)
 async def process_dynamic_input(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
@@ -316,7 +316,7 @@ async def network_vpn(message: Message):
     await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 # Обработка ввода адреса для ping
-@dp.message()
+@dp.message(lambda message: getattr(dp, 'network_state', None) is not None)
 async def network_dynamic_input(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
