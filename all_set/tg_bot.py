@@ -2,6 +2,7 @@ import subprocess
 import os
 import json
 import asyncio
+import html
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
@@ -90,7 +91,8 @@ async def sysinfo_overview(message: Message):
         return
     # Только общая информация (аналогично пункту 1 в bash-скрипте)
     output = subprocess.run(['inxi', '-SMCGxx'], capture_output=True, text=True).stdout.strip()
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "Аппаратные характеристики")
 async def sysinfo_hw(message: Message):
@@ -99,7 +101,8 @@ async def sysinfo_hw(message: Message):
     out1 = subprocess.run(['sudo', 'dmidecode', '-t', 'system'], capture_output=True, text=True).stdout.strip()
     out2 = subprocess.run(['sudo', 'lshw', '-short'], capture_output=True, text=True).stdout.strip()
     output = out1 + '\n' + out2
-    await message.answer(f"<pre>{output[-3900:]}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output[-3900:]}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "Информация о дисках")
 async def sysinfo_disks(message: Message):
@@ -108,14 +111,16 @@ async def sysinfo_disks(message: Message):
     out1 = subprocess.run(['lsblk', '-o', 'NAME,MODEL,SIZE,TYPE,MOUNTPOINT'], capture_output=True, text=True).stdout.strip()
     out2 = subprocess.run(['df', '-hT'], capture_output=True, text=True).stdout.strip()
     output = out1 + '\n' + out2
-    await message.answer(f"<pre>{output[-3900:]}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output[-3900:]}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "Информация о USB-устройствах")
 async def sysinfo_usb(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = subprocess.run(['lsusb'], capture_output=True, text=True).stdout.strip()
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "Температура компонентов")
 async def sysinfo_temp(message: Message):
@@ -124,7 +129,8 @@ async def sysinfo_temp(message: Message):
     output = subprocess.run(['sensors'], capture_output=True, text=True).stdout.strip()
     if not output:
         output = "Не удалось получить данные"
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "⬅️ Назад")
 async def back_to_main(message: Message):
@@ -146,7 +152,8 @@ async def process_list(message: Message):
     output = subprocess.run(['ps', 'aux', '--sort=-%mem'], capture_output=True, text=True).stdout.strip()
     lines = output.splitlines()
     output = '\n'.join(lines[:21])  # 20 процессов + заголовок
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "Поиск по имени")
 async def process_search_name(message: Message):
@@ -181,7 +188,8 @@ async def process_htop(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = subprocess.run(['top', '-b', '-n', '1'], capture_output=True, text=True).stdout.strip()
-    await message.answer(f"<pre>{output[:3900]}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output[:3900]}</pre>", parse_mode='HTML')
 
 # Обработка ввода после выбора поиска/kill/renice
 @dp.message()
@@ -194,11 +202,13 @@ async def process_dynamic_input(message: Message):
     if state == 'name':
         pname = message.text.strip()
         output = subprocess.run(['pgrep', '-l', pname], capture_output=True, text=True).stdout.strip()
-        await message.answer(f"<pre>{output or 'Не найдено'}</pre>", parse_mode='HTML')
+        safe_output = html.escape(output)
+        await message.answer(f"<pre>{safe_output or 'Не найдено'}</pre>", parse_mode='HTML')
     elif state == 'pid':
         pid = message.text.strip()
         output = subprocess.run(['ps', '-p', pid, '-o', 'pid,ppid,user,%cpu,%mem,cmd'], capture_output=True, text=True).stdout.strip()
-        await message.answer(f"<pre>{output or 'Не найдено'}</pre>", parse_mode='HTML')
+        safe_output = html.escape(output)
+        await message.answer(f"<pre>{safe_output or 'Не найдено'}</pre>", parse_mode='HTML')
     elif state == 'kill':
         pid = message.text.strip()
         result = subprocess.run(['kill', '-9', pid], capture_output=True, text=True)
@@ -232,28 +242,32 @@ async def network_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('network')
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "📊 Мониторинг ресурсов")
 async def monitor_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('monitor')
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "Сервисы")
 async def services_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('services')
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "📁 Сохранить отчет")
 async def report_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('report')
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "🚪 Выход")
 async def exit_btn(message: Message):
@@ -267,28 +281,32 @@ async def sys_info(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('info')
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(Command('processes'))
 async def processes(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('processes')
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(Command('network'))
 async def network(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('network')
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(Command('report'))
 async def report(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('report')
-    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+    safe_output = html.escape(output)
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 async def main():
     await dp.start_polling(bot)
