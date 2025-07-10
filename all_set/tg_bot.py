@@ -98,6 +98,11 @@ def clean_output(output):
     output = '\n'.join(line.rstrip() for line in output.split('\n'))
     return output
 
+def highlight_ips(text):
+    # IPv4 и IPv6 с маской
+    ip_pattern = re.compile(r'((?:[0-9]{1,3}\.){3}[0-9]{1,3}/[0-9]{1,2}|[a-fA-F0-9:]+/[0-9]{1,3})')
+    return ip_pattern.sub(r'[IP: \1]', text)
+
 async def send_output(output, message, filename="output.txt"):
     output = clean_output(output)
     safe_output = html.escape(output)
@@ -278,8 +283,17 @@ async def network_menu(message: Message):
 async def network_interfaces(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    output = subprocess.run(['ip', '-color', 'addr', 'show'], capture_output=True, text=True).stdout.strip()
-    await send_output(output, message)
+    output = subprocess.run(['ip', 'addr', 'show'], capture_output=True, text=True).stdout.strip()
+    # Для файла — подсветка IP
+    file_output = highlight_ips(clean_output(output))
+    safe_output = html.escape(clean_output(output))
+    if len(safe_output) > MAX_TG_MSG:
+        filepath = os.path.join(WORKDIR, "output.txt")
+        with open(filepath, "w", encoding="utf-8") as f:
+            f.write(file_output)
+        await message.answer_document(FSInputFile(filepath), caption="Вывод слишком длинный, отправлен файлом.")
+        safe_output = safe_output[:MAX_TG_MSG] + '\n... (output truncated, see file)'
+    await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "Настройка фаервола")
 async def network_firewall(message: Message):
