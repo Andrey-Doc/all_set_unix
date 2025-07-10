@@ -2,9 +2,8 @@ import subprocess
 import os
 import json
 import asyncio
-from aiogram import Bot, Dispatcher
+from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
-from aiogram.filters.text import Text
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
 
 # Загружаем секреты из bot_secrets.json
@@ -46,28 +45,28 @@ async def send_welcome(message: Message):
         reply_markup=main_menu_kb
     )
 
-@dp.message(Text(["🖥️ Инфо"]))
+@dp.message(F.text == "🖥️ Инфо")
 async def info_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('info')
     await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
 
-@dp.message(Text(["🛠️ Процессы"]))
+@dp.message(F.text == "🛠️ Процессы")
 async def processes_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('processes')
     await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
 
-@dp.message(Text(["🌐 Сеть"]))
+@dp.message(F.text == "🌐 Сеть")
 async def network_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('network')
     await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
 
-@dp.message(Text(["📁 Отчёт"]))
+@dp.message(F.text == "📁 Отчёт")
 async def report_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
