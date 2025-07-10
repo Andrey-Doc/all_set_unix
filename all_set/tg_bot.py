@@ -91,6 +91,16 @@ check_menu_kb = ReplyKeyboardMarkup(
     resize_keyboard=True
 )
 
+services_menu_kb = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="Анализ общего времени загрузки")],
+        [KeyboardButton(text="Поиск медленных сервисов")],
+        [KeyboardButton(text="Граф зависимостей сервисов")],
+        [KeyboardButton(text="⬅️ Назад (сервисы)")]
+    ],
+    resize_keyboard=True
+)
+
 def run_script(arg):
     try:
         result = subprocess.run(['bash', os.path.join(WORKDIR, 'all_set.sh'), arg], capture_output=True, text=True, timeout=60)
@@ -485,11 +495,29 @@ async def monitor_btn(message: Message):
     await send_output(output, message)
 
 @dp.message(F.text == "Сервисы")
-async def services_btn(message: Message):
+async def services_menu(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    output = run_script('services')
+    await message.answer("Выберите действие:", reply_markup=services_menu_kb)
+
+@dp.message(F.text == "Анализ общего времени загрузки")
+async def services_analyze(message: Message):
+    output = subprocess.run(['systemd-analyze'], capture_output=True, text=True).stdout.strip()
     await send_output(output, message)
+
+@dp.message(F.text == "Поиск медленных сервисов")
+async def services_blame(message: Message):
+    output = subprocess.run(['systemd-analyze', 'blame'], capture_output=True, text=True).stdout.strip()
+    await send_output(output, message)
+
+@dp.message(F.text == "Граф зависимостей сервисов")
+async def services_chain(message: Message):
+    output = subprocess.run(['systemd-analyze', 'critical-chain'], capture_output=True, text=True).stdout.strip()
+    await send_output(output, message)
+
+@dp.message(F.text == "⬅️ Назад (сервисы)")
+async def back_to_main_from_services(message: Message):
+    await message.answer("Главное меню:", reply_markup=main_menu_kb)
 
 @dp.message(F.text == "📁 Сохранить отчет")
 async def report_btn(message: Message):
