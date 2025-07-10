@@ -31,6 +31,19 @@ main_menu_kb = ReplyKeyboardMarkup(
     resize_keyboard=True
 )
 
+# Вложенное меню для системной информации
+system_info_kb = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="Общая информация")],
+        [KeyboardButton(text="Аппаратные характеристики")],
+        [KeyboardButton(text="Информация о дисках")],
+        [KeyboardButton(text="Информация о USB-устройствах")],
+        [KeyboardButton(text="Температура компонентов")],
+        [KeyboardButton(text="⬅️ Назад")]
+    ],
+    resize_keyboard=True
+)
+
 def run_script(arg):
     try:
         result = subprocess.run(['bash', os.path.join(WORKDIR, 'all_set.sh'), arg], capture_output=True, text=True, timeout=60)
@@ -50,13 +63,62 @@ async def send_welcome(message: Message):
         reply_markup=main_menu_kb
     )
 
+# --- Вложенное меню: Системная информация ---
 @dp.message(F.text == "🖥️ Системная информация")
-async def info_btn(message: Message):
+async def system_info_menu(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    output = run_script('info')
+    await message.answer("Выберите раздел:", reply_markup=system_info_kb)
+
+@dp.message(F.text == "Общая информация")
+async def sysinfo_overview(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    # Только общая информация (аналогично пункту 1 в bash-скрипте)
+    output = subprocess.run(['inxi', '-SMCGxx'], capture_output=True, text=True).stdout.strip()
     await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
 
+@dp.message(F.text == "Аппаратные характеристики")
+async def sysinfo_hw(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    out1 = subprocess.run(['sudo', 'dmidecode', '-t', 'system'], capture_output=True, text=True).stdout.strip()
+    out2 = subprocess.run(['sudo', 'lshw', '-short'], capture_output=True, text=True).stdout.strip()
+    output = out1 + '\n' + out2
+    await message.answer(f"<pre>{output[-3900:]}</pre>", parse_mode='HTML')
+
+@dp.message(F.text == "Информация о дисках")
+async def sysinfo_disks(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    out1 = subprocess.run(['lsblk', '-o', 'NAME,MODEL,SIZE,TYPE,MOUNTPOINT'], capture_output=True, text=True).stdout.strip()
+    out2 = subprocess.run(['df', '-hT'], capture_output=True, text=True).stdout.strip()
+    output = out1 + '\n' + out2
+    await message.answer(f"<pre>{output[-3900:]}</pre>", parse_mode='HTML')
+
+@dp.message(F.text == "Информация о USB-устройствах")
+async def sysinfo_usb(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    output = subprocess.run(['lsusb'], capture_output=True, text=True).stdout.strip()
+    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+
+@dp.message(F.text == "Температура компонентов")
+async def sysinfo_temp(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    output = subprocess.run(['sensors'], capture_output=True, text=True).stdout.strip()
+    if not output:
+        output = "Не удалось получить данные"
+    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+
+@dp.message(F.text == "⬅️ Назад")
+async def back_to_main(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Главное меню:", reply_markup=main_menu_kb)
+
+# --- Главное меню ---
 @dp.message(F.text == "🛠️ Управление процессами")
 async def processes_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
@@ -75,16 +137,14 @@ async def network_btn(message: Message):
 async def monitor_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    # Показываем top/btop (вывод ресурса)
-    output = run_script('monitor')  # Нужно добавить обработку monitor в all_set.sh
+    output = run_script('monitor')
     await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "Сервисы")
 async def services_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    # Показываем systemd-analyze blame (или summary)
-    output = run_script('services')  # Нужно добавить обработку services в all_set.sh
+    output = run_script('services')
     await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
 
 @dp.message(F.text == "📁 Сохранить отчет")

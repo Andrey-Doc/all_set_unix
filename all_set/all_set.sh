@@ -62,8 +62,16 @@ if [[ -n "$1" ]]; then
             save_report
             exit 0
             ;;
+        monitor)
+            btop 2>/dev/null | head -n 40 || top -b -n 1 | head -n 40
+            exit 0
+            ;;
+        services)
+            systemd-analyze blame 2>/dev/null || echo "systemd-analyze недоступен"
+            exit 0
+            ;;
         *)
-            echo "Неизвестная команда. Доступно: info, processes, network, report"
+            echo "Неизвестная команда. Доступно: info, processes, network, report, monitor, services"
             exit 1
             ;;
     esac
