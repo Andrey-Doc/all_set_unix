@@ -40,7 +40,7 @@ system_info_kb = ReplyKeyboardMarkup(
         [KeyboardButton(text="Информация о дисках")],
         [KeyboardButton(text="Информация о USB-устройствах")],
         [KeyboardButton(text="Температура компонентов")],
-        [KeyboardButton(text="⬅️ Назад")]
+        [KeyboardButton(text="⬅️ Назад (инфо)")]
     ],
     resize_keyboard=True
 )
@@ -54,7 +54,7 @@ process_menu_kb = ReplyKeyboardMarkup(
         [KeyboardButton(text="Завершить процесс")],
         [KeyboardButton(text="Изменить приоритет")],
         [KeyboardButton(text="Реальный мониторинг")],
-        [KeyboardButton(text="⬅️ Назад")]
+        [KeyboardButton(text="⬅️ Назад (процессы)")]
     ],
     resize_keyboard=True
 )
@@ -69,7 +69,7 @@ network_menu_kb = ReplyKeyboardMarkup(
         [KeyboardButton(text="Проверить соединение")],
         [KeyboardButton(text="Netstat")],
         [KeyboardButton(text="VPN")],
-        [KeyboardButton(text="⬅️ Назад")]
+        [KeyboardButton(text="⬅️ Назад (сеть)")]
     ],
     resize_keyboard=True
 )
@@ -147,8 +147,8 @@ async def sysinfo_temp(message: Message):
     safe_output = html.escape(output)
     await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
 
-@dp.message(F.text == "⬅️ Назад")
-async def back_to_main(message: Message):
+@dp.message(F.text == "⬅️ Назад (инфо)")
+async def back_to_main_from_info(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     await message.answer("Главное меню:", reply_markup=main_menu_kb)
@@ -245,7 +245,7 @@ async def process_dynamic_input(message: Message):
             await message.answer(f"Ошибка изменения приоритета: {result.stderr}")
     dp.process_search_state = None
 
-@dp.message(F.text == "⬅️ Назад")
+@dp.message(F.text == "⬅️ Назад (процессы)")
 async def back_to_main_from_process(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
@@ -330,7 +330,7 @@ async def network_dynamic_input(message: Message):
         await message.answer(f"<pre>{safe_output}</pre>", parse_mode='HTML')
         dp.network_state = None
 
-@dp.message(F.text == "⬅️ Назад")
+@dp.message(F.text == "⬅️ Назад (сеть)")
 async def back_to_main_from_network(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
