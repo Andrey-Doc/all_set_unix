@@ -3,6 +3,7 @@ import os
 import json
 import asyncio
 import html
+import re
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton, FSInputFile
@@ -86,10 +87,19 @@ def run_script(arg):
     except Exception as e:
         return f'Ошибка запуска: {e}'
 
-async def send_output(output, message, filename="output.txt"):
-    # Делаем вывод человекочитаемым: заменяем двойные \n на один, убираем лишние пробелы
+def clean_output(output):
+    # Удаляем ANSI escape-последовательности (цвета)
+    ansi_escape = re.compile(r'\x1B[@-_][0-?]*[ -/]*[@-~]')
+    output = ansi_escape.sub('', output)
+    # Заменяем табуляцию на 4 пробела
+    output = output.replace('\t', '    ')
+    # Приводим к нормальным строкам
     output = output.replace('\r\n', '\n').replace('\r', '\n')
     output = '\n'.join(line.rstrip() for line in output.split('\n'))
+    return output
+
+async def send_output(output, message, filename="output.txt"):
+    output = clean_output(output)
     safe_output = html.escape(output)
     if len(safe_output) > MAX_TG_MSG:
         filepath = os.path.join(WORKDIR, filename)
