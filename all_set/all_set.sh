@@ -29,9 +29,47 @@ main_menu() {
     read -p "Выберите раздел [1-7]: " main_choice
 }
 
-# TODO: network_manager вынести в отдельный модуль
-# TODO: реализовать подключение network_manager
+# CLI режим для Telegram-бота и автоматизации
+if [[ -n "$1" ]]; then
+    check_dependencies
+    case "$1" in
+        info)
+            system_info_cli=1
+            # Выводим только общую инфу (без меню)
+            echo -e "${GREEN}Общая информация:${NC}"
+            inxi -SMCGxx
+            echo -e "\n${GREEN}Аппаратные характеристики:${NC}"
+            sudo dmidecode -t system
+            sudo lshw -short
+            echo -e "\n${GREEN}Информация о дисках:${NC}"
+            lsblk -o NAME,MODEL,SIZE,TYPE,MOUNTPOINT
+            echo -e "\n${YELLOW}Использование дисков:${NC}"
+            df -hT
+            echo -e "\n${GREEN}Температура:${NC}"
+            sensors 2>/dev/null || echo "Не удалось получить данные"
+            exit 0
+            ;;
+        processes)
+            ps aux --sort=-%mem | awk 'NR<=20 {printf "%-10s %-15s %-10s %-10s %-12s %s\n", $2, $1, $3, $4, $9, $11}'
+            exit 0
+            ;;
+        network)
+            ip -color addr show
+            ss -tulpn
+            exit 0
+            ;;
+        report)
+            save_report
+            exit 0
+            ;;
+        *)
+            echo "Неизвестная команда. Доступно: info, processes, network, report"
+            exit 1
+            ;;
+    esac
+fi
 
+# Интерактивный режим
 check_dependencies
 while true; do
     main_menu
