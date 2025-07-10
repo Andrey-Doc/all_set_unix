@@ -17,11 +17,16 @@ dp = Dispatcher()
 
 WORKDIR = os.path.dirname(os.path.abspath(__file__))
 
-# Главное меню с обычными кнопками
+# Главное меню, как в bash-скрипте
 main_menu_kb = ReplyKeyboardMarkup(
     keyboard=[
-        [KeyboardButton(text="🖥️ Инфо"), KeyboardButton(text="🛠️ Процессы")],
-        [KeyboardButton(text="🌐 Сеть"), KeyboardButton(text="📁 Отчёт")]
+        [KeyboardButton(text="🖥️ Системная информация")],
+        [KeyboardButton(text="🛠️ Управление процессами")],
+        [KeyboardButton(text="🌐 Сеть и фаервол")],
+        [KeyboardButton(text="📊 Мониторинг ресурсов")],
+        [KeyboardButton(text="Сервисы")],
+        [KeyboardButton(text="📁 Сохранить отчет")],
+        [KeyboardButton(text="🚪 Выход")]
     ],
     resize_keyboard=True
 )
@@ -45,33 +50,55 @@ async def send_welcome(message: Message):
         reply_markup=main_menu_kb
     )
 
-@dp.message(F.text == "🖥️ Инфо")
+@dp.message(F.text == "🖥️ Системная информация")
 async def info_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('info')
     await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
 
-@dp.message(F.text == "🛠️ Процессы")
+@dp.message(F.text == "🛠️ Управление процессами")
 async def processes_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('processes')
     await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
 
-@dp.message(F.text == "🌐 Сеть")
+@dp.message(F.text == "🌐 Сеть и фаервол")
 async def network_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('network')
     await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
 
-@dp.message(F.text == "📁 Отчёт")
+@dp.message(F.text == "📊 Мониторинг ресурсов")
+async def monitor_btn(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    # Показываем top/btop (вывод ресурса)
+    output = run_script('monitor')  # Нужно добавить обработку monitor в all_set.sh
+    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+
+@dp.message(F.text == "Сервисы")
+async def services_btn(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    # Показываем systemd-analyze blame (или summary)
+    output = run_script('services')  # Нужно добавить обработку services в all_set.sh
+    await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+
+@dp.message(F.text == "📁 Сохранить отчет")
 async def report_btn(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
     output = run_script('report')
     await message.answer(f"<pre>{output}</pre>", parse_mode='HTML')
+
+@dp.message(F.text == "🚪 Выход")
+async def exit_btn(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Меню скрыто. Для возврата отправьте /start или /menu", reply_markup=ReplyKeyboardMarkup(keyboard=[], resize_keyboard=True))
 
 # Старые команды тоже работают
 @dp.message(Command('info'))
