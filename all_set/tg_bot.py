@@ -3,7 +3,8 @@ import os
 import json
 import asyncio
 from aiogram import Bot, Dispatcher
-from aiogram.filters import Command, Text
+from aiogram.filters import Command
+from aiogram.filters.text import Text
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
 
 # Загружаем секреты из bot_secrets.json
