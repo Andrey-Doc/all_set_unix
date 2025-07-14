@@ -140,6 +140,9 @@ def highlight_ips(text):
 async def send_output(output, message, filename="output.txt"):
     output = clean_output(output)
     safe_output = html.escape(output)
+    if not safe_output.strip():
+        await message.answer("Нет данных для отображения или утилита не поддерживает неинтерактивный режим.")
+        return
     if len(safe_output) > MAX_TG_MSG:
         filepath = os.path.join(WORKDIR, filename)
         with open(filepath, "w", encoding="utf-8") as f:
@@ -360,16 +363,18 @@ async def traffic_menu(message: Message):
 async def traffic_cbm(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    # cbm неинтерактивно: выводим одну страницу (timeout 2 сек)
-    output = subprocess.run(['timeout', '2', 'cbm'], capture_output=True, text=True).stdout.strip()
+    await message.answer("Отчет будет отправлен через 60 секунд...")
+    await asyncio.sleep(1)  # чтобы сообщение появилось сразу
+    output = subprocess.run(['timeout', '60', 'cbm'], capture_output=True, text=True).stdout.strip()
     await send_output(output, message)
 
 @dp.message(F.text == "bmon")
 async def traffic_bmon(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    # bmon неинтерактивно: выводим одну страницу (timeout 2 сек)
-    output = subprocess.run(['timeout', '2', 'bmon', '-p'], capture_output=True, text=True).stdout.strip()
+    await message.answer("Отчет будет отправлен через 60 секунд...")
+    await asyncio.sleep(1)
+    output = subprocess.run(['timeout', '60', 'bmon'], capture_output=True, text=True).stdout.strip()
     await send_output(output, message)
 
 @dp.message(F.text == "Проверить соединение")
