@@ -185,11 +185,11 @@ network_manager() {
                     traffic_menu
                     case $traffic_choice in
                         1)
-                            timeout 2 cbm
-                            #read -p "Нажмите Enter для продолжения..." ;;
+                            cbm
+                            ;;
                         2)
-                            timeout 2 bmon -p
-                            #read -p "Нажмите Enter для продолжения..." ;;
+                            bmon -p
+                            ;;
                         3)
                             break ;;
                         *)
