@@ -188,7 +188,7 @@ network_manager() {
                             cbm
                             ;;
                         2)
-                            bmon -p
+                            bmon
                             ;;
                         3)
                             break ;;
