@@ -2,7 +2,7 @@
 source "$(dirname "$BASH_SOURCE")/colors.sh"
 
 check_dependencies() {
-    local deps=("inxi" "dmidecode" "lshw" "iptables" "ip" "ss" "btop" "pgrep" "uptime" "iperf")
+    local deps=("inxi" "dmidecode" "lshw" "iptables" "ip" "ss" "btop" "pgrep" "uptime" "iperf" "cbm" "bmon")
     local missing=()
     local exit_code=0
 

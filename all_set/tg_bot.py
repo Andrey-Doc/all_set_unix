@@ -69,10 +69,20 @@ network_menu_kb = ReplyKeyboardMarkup(
         [KeyboardButton(text="Настройка фаервола")],
         [KeyboardButton(text="Управление NAT")],
         [KeyboardButton(text="Сетевая статистика")],
+        [KeyboardButton(text="Мониторинг сетевого трафика")],
         [KeyboardButton(text="Проверить соединение")],
         [KeyboardButton(text="Netstat")],
         [KeyboardButton(text="VPN")],
         [KeyboardButton(text="⬅️ Назад (сеть)")]
+    ],
+    resize_keyboard=True
+)
+
+traffic_menu_kb = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="cbm")],
+        [KeyboardButton(text="bmon")],
+        [KeyboardButton(text="⬅️ Назад (трафик)")]
     ],
     resize_keyboard=True
 )
@@ -340,6 +350,28 @@ async def network_stats(message: Message):
     output = subprocess.run(['ss', '-tulpn'], capture_output=True, text=True).stdout.strip()
     await send_output(output, message)
 
+@dp.message(F.text == "Мониторинг сетевого трафика")
+async def traffic_menu(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Выберите утилиту для мониторинга трафика:", reply_markup=traffic_menu_kb)
+
+@dp.message(F.text == "cbm")
+async def traffic_cbm(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    # cbm неинтерактивно: выводим одну страницу (timeout 2 сек)
+    output = subprocess.run(['timeout', '2', 'cbm'], capture_output=True, text=True).stdout.strip()
+    await send_output(output, message)
+
+@dp.message(F.text == "bmon")
+async def traffic_bmon(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    # bmon неинтерактивно: выводим одну страницу (timeout 2 сек)
+    output = subprocess.run(['timeout', '2', 'bmon', '-p'], capture_output=True, text=True).stdout.strip()
+    await send_output(output, message)
+
 @dp.message(F.text == "Проверить соединение")
 async def check_menu(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
@@ -465,6 +497,12 @@ async def network_vpn(message: Message):
     if not output:
         output = "Wireguard не настроен или отсутствует."
     await send_output(output, message)
+
+@dp.message(F.text == "⬅️ Назад (трафик)")
+async def back_to_network_menu_from_traffic(message: Message):
+    if message.chat.id != ALLOWED_CHAT_ID:
+        return
+    await message.answer("Меню 'Сеть и фаервол':", reply_markup=network_menu_kb)
 
 # Обработка ввода адреса для ping
 @dp.message(lambda message: getattr(dp, 'network_state', None) is not None)

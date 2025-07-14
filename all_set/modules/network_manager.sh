@@ -18,11 +18,12 @@ network_manager() {
         echo -e "2. Настройка фаервола"
         echo -e "3. Управление NAT"
         echo -e "4. Сетевая статистика"
-        echo -e "5. Проверить соединение"
-        echo -e "6. Netstat"
-        echo -e "7. VPN"
-        echo -e "8. Вернуться в главное меню"
-        read -p "Выберите опцию [1-8]: " net_choice
+        echo -e "5. Мониторинг сетевого трафика"
+        echo -e "6. Проверить соединение"
+        echo -e "7. Netstat"
+        echo -e "8. VPN"
+        echo -e "9. Вернуться в главное меню"
+        read -p "Выберите опцию [1-9]: " net_choice
     }
 
     firewall_menu() {
@@ -50,6 +51,17 @@ network_manager() {
         echo -e "4. Показать NAT-таблицу"
         echo -e "5. Вернуться назад"
         read -p "Выберите опцию [1-5]: " nat_choice
+    }
+
+    traffic_menu() {
+        clear
+        echo -e "${BLUE}═══════════════════════════════════════════════════${NC}"
+        echo -e "${CYAN}        МОНИТОРИНГ СЕТЕВОГО ТРАФИКА             ${NC}"
+        echo -e "${BLUE}═══════════════════════════════════════════════════${NC}"
+        echo -e "1. cbm"
+        echo -e "2. bmon"
+        echo -e "3. Назад"
+        read -p "Выберите опцию [1-3]: " traffic_choice
     }
 
     while true; do
@@ -169,6 +181,22 @@ network_manager() {
                 ss -tulpn
                 read -p "Нажмите Enter для продолжения..." ;;
             5)
+                while true; do
+                    traffic_menu
+                    case $traffic_choice in
+                        1)
+                            timeout 2 cbm
+                            read -p "Нажмите Enter для продолжения..." ;;
+                        2)
+                            timeout 2 bmon -p
+                            read -p "Нажмите Enter для продолжения..." ;;
+                        3)
+                            break ;;
+                        *)
+                            echo -e "${RED}Неверный выбор!${NC}"; sleep 1 ;;
+                    esac
+                done ;;
+            6)
             read -p "Введите адрес для проверки: " host
            echo -e "\n1. Обычная проверка (ping)"
            echo -e "2. Трассировка маршрута (mtr)"
@@ -201,7 +229,7 @@ network_manager() {
                *) echo -e "${RED}Неверный выбор!${NC}" ;;
            esac
            read -p "Нажмите Enter для продолжения..." ;;
-            6) echo -e "Netstat(ss)"
+            7) echo -e "Netstat(ss)"
                 echo -e "\n1. Маршруты"
                 echo -e "2. Занятые порты"
                 read -p "Выберите действие [1-2]: " netstat
@@ -212,7 +240,7 @@ network_manager() {
             esac
             read -p "Нажмите Enter для продолжения..." ;;
 
-            7)  echo -e "\n1.Wireguard"
+            8)  echo -e "\n1.Wireguard"
                 echo -e "2.ShadowSocks"
                 echo -e "3.L2tp"
                 read -p "Выберите протокол [1-3]: " vpn
@@ -223,7 +251,7 @@ network_manager() {
             esac
             read -p "Нажмите Enter для продолжения..." ;;
 
-            8) return ;;
+            9) return ;;
             *) echo -e "${RED}Неверный выбор!${NC}"; sleep 1 ;;
         esac
     done
