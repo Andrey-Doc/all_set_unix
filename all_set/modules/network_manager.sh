@@ -186,10 +186,10 @@ network_manager() {
                     case $traffic_choice in
                         1)
                             timeout 2 cbm
-                            read -p "Нажмите Enter для продолжения..." ;;
+                            #read -p "Нажмите Enter для продолжения..." ;;
                         2)
                             timeout 2 bmon -p
-                            read -p "Нажмите Enter для продолжения..." ;;
+                            #read -p "Нажмите Enter для продолжения..." ;;
                         3)
                             break ;;
                         *)
