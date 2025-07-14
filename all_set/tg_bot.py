@@ -363,7 +363,7 @@ async def traffic_menu(message: Message):
 async def traffic_cbm(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    await message.answer("Отчет будет отправлен через 60 секунд...")
+    await message.answer("Отчет будет отправлен через 60 секунд... Идёт сбор данных")
     await asyncio.sleep(1)  # чтобы сообщение появилось сразу
     output = subprocess.run(['timeout', '60', 'cbm'], capture_output=True, text=True).stdout.strip()
     await send_output(output, message)
@@ -372,7 +372,7 @@ async def traffic_cbm(message: Message):
 async def traffic_bmon(message: Message):
     if message.chat.id != ALLOWED_CHAT_ID:
         return
-    await message.answer("Отчет будет отправлен через 60 секунд...")
+    await message.answer("Отчет будет отправлен через 60 секунд...Идёт сбор данных")
     await asyncio.sleep(1)
     output = subprocess.run(['timeout', '60', 'bmon'], capture_output=True, text=True).stdout.strip()
     await send_output(output, message)
